@@ -1,0 +1,1081 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IOE English Master - K7 Đề số 5</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- React & ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    
+    <!-- Babel for JSX transformation -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <!-- Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+    
+    <style>
+      body { font-family: 'Nunito', sans-serif; }
+      
+      /* Custom Scrollbar */
+      .custom-scrollbar::-webkit-scrollbar { width: 8px; }
+      .custom-scrollbar::-webkit-scrollbar-track { background: #f1f1f1; border-radius: 4px; }
+      .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+      .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+      
+      /* Animations */
+      @keyframes fadeIn {
+        from { opacity: 0; transform: translateY(10px); }
+        to { opacity: 1; transform: translateY(0); }
+      }
+      .animate-fade-in { animation: fadeIn 0.4s ease-out forwards; }
+      
+      @keyframes slideUp {
+        from { transform: translateY(20px); opacity: 0; }
+        to { transform: translateY(0); opacity: 1; }
+      }
+      .animate-slide-up { animation: slideUp 0.4s ease-out forwards; }
+
+      @keyframes bounceShort {
+        0%, 100% { transform: translateY(0); }
+        50% { transform: translateY(-5px); }
+      }
+      .animate-bounce-short { animation: bounceShort 1s infinite; }
+    </style>
+<script type="importmap">
+{
+  "imports": {
+    "react": "https://aistudiocdn.com/react@^19.2.0",
+    "react-dom/": "https://aistudiocdn.com/react-dom@^19.2.0/",
+    "react/": "https://aistudiocdn.com/react@^19.2.0/"
+  }
+}
+</script>
+</head>
+<body class="bg-slate-100 text-slate-800 antialiased min-h-screen">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useRef } = React;
+
+        // ==========================================
+        // 1. TYPES & ENUMS
+        // ==========================================
+        
+        const QuestionType = {
+            MULTIPLE_CHOICE: 'MULTIPLE_CHOICE',
+            FILL_IN_BLANK: 'FILL_IN_BLANK',
+            REARRANGE: 'REARRANGE'
+        };
+
+        const GameState = {
+            START: 'START',
+            PLAYING: 'PLAYING',
+            FINISHED: 'FINISHED'
+        };
+
+        // ==========================================
+        // 2. CONSTANTS & DATA
+        // ==========================================
+
+        const cleanUrl = (url) => {
+            if (!url) return undefined;
+            return url.trim()
+                .replace(/\s+/g, '')
+                .replace(/res\.ioe\.vnzedu/, 'res.ioe.vn/edu')
+                .replace(/res\.ioe\.vii/, 'res.ioe.vn')
+                .replace(/res\.ioe\.vm/, 'res.ioe.vn')
+                .replace(/Audio\s*mp3/i, 'Audio.mp3')
+                .replace(/ImageExam\s*(\d)/, 'ImageExam/$1')
+                .replace(/Olympic\s*ExamData/, 'OlympicExamData')
+                .replace(/EOlympic\s*ExamData/, 'EOlympic/ExamData')
+                .replace(/'/g, '')
+                .replace(/Audio-mp3/i, 'Audio.mp3');
+        };
+
+        const QUIZ_DATA = [
+            { id: 1, type: QuestionType.FILL_IN_BLANK, questionText: "F_ MALE", correctAnswer: "E", explanation: "FEMALE: Nữ giới." },
+            { id: 2, type: QuestionType.FILL_IN_BLANK, questionText: "She is going to buy a car and a tent to travel all over _ _ _ world.", correctAnswer: "the", explanation: "All over the world: Khắp thế giới." },
+            { id: 3, type: QuestionType.REARRANGE, questionText: "Sắp xếp câu:", rearrangeParts: ["apartment next", "door to", "rent an", "My best friend", "mine."], correctAnswer: "My best friend rent an apartment next door to mine.", explanation: "Bạn thân của tôi thuê một căn hộ ngay cạnh nhà tôi." },
+            { id: 4, type: QuestionType.FILL_IN_BLANK, questionText: "She always keeps all dangerous objects out of children’s _ _ _ _ _ .", correctAnswer: "reach", explanation: "Out of reach: Xa tầm tay." },
+            { id: 5, type: QuestionType.FILL_IN_BLANK, questionText: "I’m having an exam tomorrow. – _ _ _ _ luck!", correctAnswer: "Good", explanation: "Good luck: Chúc may mắn." },
+            { id: 6, type: QuestionType.MULTIPLE_CHOICE, questionText: "Our teacher ... us to read this passage and do exercises.", options: ["spoke", "talked", "said", "told"], correctAnswer: "told", explanation: "Told someone to do something: Bảo ai làm gì." },
+            { id: 7, type: QuestionType.MULTIPLE_CHOICE, questionText: "What is ...with you? – I’m cold and hungry!", options: ["there", "the matter", "this", "that"], correctAnswer: "the matter", explanation: "What is the matter with you?: Có chuyện gì với bạn vậy?" },
+            { id: 8, type: QuestionType.FILL_IN_BLANK, questionText: "Mr. Lam should wear gloves to protect his _ _ _ _ _ .", imageUrl: cleanUrl("https://res.ioe.vn/edu/EOlympic/ExamData/ImageExam/2014/3/20/635309094643773801_566X320.jpg"), correctAnswer: "hands", explanation: "Gloves (găng tay) dùng để bảo vệ hands (đôi tay)." },
+            { id: 9, type: QuestionType.FILL_IN_BLANK, questionText: "Is he interested in collecting old _ _ _ _ _ _ and coins?", correctAnswer: "stamps", explanation: "Collecting stamps: Sưu tầm tem." },
+            { id: 10, type: QuestionType.REARRANGE, questionText: "Sắp xếp câu:", rearrangeParts: ["Isn’t it", "easy to", "English", "learn", "well?"], correctAnswer: "Isn’t it easy to learn English well?", explanation: "Học giỏi tiếng Anh chẳng phải dễ sao?" },
+            { id: 11, type: QuestionType.MULTIPLE_CHOICE, questionText: "How much pork does she need? – ....", options: ["A tube", "A kilo", "A packet", "A dozen"], correctAnswer: "A kilo", explanation: "Pork (thịt heo) cân bằng Kilo." },
+            { id: 12, type: QuestionType.FILL_IN_BLANK, questionText: "She _ _ _ _ aerobics and plays badminton everyday.", correctAnswer: "does", explanation: "Does aerobics: Tập thể dục nhịp điệu." },
+            { id: 13, type: QuestionType.REARRANGE, questionText: "Sắp xếp câu:", rearrangeParts: ["garden.", "I usually", "help", "in the", "my dad"], correctAnswer: "I usually help my dad in the garden.", explanation: "Tôi thường giúp bố làm vườn." },
+            { id: 14, type: QuestionType.MULTIPLE_CHOICE, questionText: "Just keep ... on the baby while I cook the supper, please.", options: ["a look", "a glance", "an eye", "a care"], correctAnswer: "an eye", explanation: "Keep an eye on: Để mắt tới/trông chừng." },
+            { id: 15, type: QuestionType.REARRANGE, questionText: "Sắp xếp câu:", rearrangeParts: ["Is there", "any", "water", "moon?", "on the"], correctAnswer: "Is there any water on the moon?", explanation: "Có nước trên mặt trăng không?" },
+            { id: 16, type: QuestionType.FILL_IN_BLANK, questionText: "Mrs. Lien said you could reach her _ _ 8. 545 646.", correctAnswer: "at", explanation: "Reach someone at + phone number." },
+            { id: 17, type: QuestionType.MULTIPLE_CHOICE, questionText: "The bus leaves at 4PM, ... late!", options: ["don’t", "isn’t", "didn’t be", "don’t be"], correctAnswer: "don’t be", explanation: "Câu mệnh lệnh phủ định với tính từ: Don't be + adj." },
+            { id: 18, type: QuestionType.MULTIPLE_CHOICE, questionText: "Which sentence is correct?", options: ["Mr. Jones travels to works by train.", "Mr. Jones travels to work by the train.", "Mr. Jones travels to work by train.", "Mr. Jones travels work by train."], correctAnswer: "Mr. Jones travels to work by train.", explanation: "Travel to work by train: Đi làm bằng tàu hỏa." },
+            { id: 19, type: QuestionType.FILL_IN_BLANK, questionText: "Tom: How does Nam go to school? - Loan: He w_ _ _ _ to school every morning.", correctAnswer: "alks", explanation: "Walks: Đi bộ." },
+            { id: 20, type: QuestionType.MULTIPLE_CHOICE, questionText: "Which word has different stress pattern?", options: ["favourite", "police", "soda", "thirsty"], correctAnswer: "police", explanation: "'Police' nhấn âm 2, các từ còn lại nhấn âm 1." },
+            { id: 21, type: QuestionType.MULTIPLE_CHOICE, questionText: "Dogs are always full of joy. … very useful.", options: ["It is", "It does", "They are", "They do"], correctAnswer: "They are", explanation: "Dogs (số nhiều) -> They are." },
+            { id: 22, type: QuestionType.REARRANGE, questionText: "Sắp xếp câu:", rearrangeParts: ["old friend", "going to", "They are", "visit their", "next week."], correctAnswer: "They are going to visit their old friend next week.", explanation: "Họ dự định đi thăm bạn cũ vào tuần tới." },
+            { id: 23, type: QuestionType.FILL_IN_BLANK, questionText: "He was only 13, but he ate as much as his father _ _ _ .", correctAnswer: "did", explanation: "Did: Trợ động từ thay thế cho 'ate'." },
+            { id: 24, type: QuestionType.REARRANGE, questionText: "Sắp xếp câu:", rearrangeParts: ["help us", "full potential.", "realize our", "try to", "Our teachers"], correctAnswer: "Our teachers try to help us realize our full potential.", explanation: "Các giáo viên cố gắng giúp chúng tôi nhận ra tiềm năng trọn vẹn của mình." },
+            { id: 25, type: QuestionType.FILL_IN_BLANK, questionText: "Tom: What’s your favourite food? - Loan: I love _ _ _ _ _ _ _ .", imageUrl: cleanUrl("https://res.ioe.vn/edu/EOlympic/ExamData/ImageExam/2018/4/10/636589512580072818_566X320.jpg"), correctAnswer: "chicken", explanation: "Món ăn yêu thích: Chicken (Gà)." },
+            { id: 26, type: QuestionType.REARRANGE, questionText: "Sắp xếp câu:", rearrangeParts: ["Where is", "from", "the nearest", "here?", "post office"], correctAnswer: "Where is the nearest post office from here?", explanation: "Bưu điện gần nhất cách đây bao xa?" },
+            { id: 27, type: QuestionType.FILL_IN_BLANK, questionText: "Thank you very much _ _ _ the flowers you gave me last night.", correctAnswer: "for", explanation: "Thank you for: Cảm ơn vì điều gì." },
+            { id: 28, type: QuestionType.REARRANGE, questionText: "Sắp xếp câu:", rearrangeParts: ["of a", "cooking oil?", "What is", "the price", "bottle of"], correctAnswer: "What is the price of a bottle of cooking oil?", explanation: "Giá một chai dầu ăn là bao nhiêu?" },
+            { id: 29, type: QuestionType.FILL_IN_BLANK, questionText: "My mother tells me to be true to _ _ _ _ _ _ .", audioUrl: cleanUrl("https://res.ioe.vn/edu/EOlympic/ExamData/ImageExam/2017/3/3/636241441296500810_Audio.mp3"), correctAnswer: "myself", explanation: "Be true to myself: Sống thật với chính mình." },
+            { id: 30, type: QuestionType.REARRANGE, questionText: "Sắp xếp câu:", rearrangeParts: ["tennis", "a game of", "with friends.", "has", "Linda often"], correctAnswer: "Linda often has a game of tennis with friends.", explanation: "Linda thường chơi tennis với bạn bè." },
+            { id: 31, type: QuestionType.FILL_IN_BLANK, questionText: "Don’t go _ _ _ side. It’s too cold now.", correctAnswer: "out", explanation: "Outside: Bên ngoài." },
+            { id: 32, type: QuestionType.FILL_IN_BLANK, questionText: "How often do your parents _ _ camping? – Every weekend.", correctAnswer: "go", explanation: "Go camping: Đi cắm trại." },
+            { id: 33, type: QuestionType.FILL_IN_BLANK, questionText: "Minh was _ _ _ _ nt from school for two days due to his illness.", correctAnswer: "abse", explanation: "Absent: Vắng mặt." },
+            { id: 34, type: QuestionType.MULTIPLE_CHOICE, questionText: "I can’t listen to your story now. I have ... time.", options: ["much", "few", "a few", "little"], correctAnswer: "little", explanation: "Little time: Rất ít thời gian (không đủ để nghe)." },
+            { id: 35, type: QuestionType.FILL_IN_BLANK, questionText: "My room is as big _ _ your room.", correctAnswer: "as", explanation: "As ... as: So sánh bằng." },
+            { id: 36, type: QuestionType.MULTIPLE_CHOICE, questionText: "Everyone ... a good time at the last school festival.", options: ["is having", "has", "had", "have"], correctAnswer: "had", explanation: "Last school festival (quá khứ) -> Had." },
+            { id: 37, type: QuestionType.FILL_IN_BLANK, questionText: "She often _ _ _ breakfast with her family.", correctAnswer: "has", explanation: "Has breakfast: Ăn sáng." },
+            { id: 38, type: QuestionType.REARRANGE, questionText: "Sắp xếp câu:", rearrangeParts: ["My sister", "curly", "hair.", "has", "short"], correctAnswer: "My sister has short curly hair.", explanation: "Chị tôi có mái tóc xoăn ngắn." },
+            { id: 39, type: QuestionType.MULTIPLE_CHOICE, questionText: "I know how to wash vegetables well! – Oh, ... me, please!", options: ["tell", "say", "speak", "say to"], correctAnswer: "tell", explanation: "Tell me: Chỉ cho tôi." },
+            { id: 40, type: QuestionType.MULTIPLE_CHOICE, questionText: "Choose the word that has the underlined part pronounced differently:", options: ["temple", "help", "market", "hotel"], correctAnswer: "market", explanation: "'Market' /ɪ/ (hoặc /ə/), các từ còn lại /e/." },
+            { id: 41, type: QuestionType.REARRANGE, questionText: "Sắp xếp câu:", rearrangeParts: ["do", "afternoon?", "Peter and his brothers", "every Sunday", "What do"], correctAnswer: "What do Peter and his brothers do every Sunday afternoon?", explanation: "Peter và các anh em làm gì vào mỗi chiều Chủ nhật?" },
+            { id: 42, type: QuestionType.MULTIPLE_CHOICE, questionText: "Choose the word that has the underlined part pronounced differently:", options: ["half", "honest", "hold", "help"], correctAnswer: "honest", explanation: "'Honest' âm 'h' câm, các từ còn lại phát âm /h/." },
+            { id: 43, type: QuestionType.MULTIPLE_CHOICE, questionText: "Which sentence is correct?", options: ["John found this film is boring.", "John found this film boring.", "John found was this film boring.", "John found is this film boring."], correctAnswer: "John found this film boring.", explanation: "Cấu trúc: Find + O + Adj (Thấy cái gì như thế nào)." },
+            { id: 44, type: QuestionType.REARRANGE, questionText: "Sắp xếp câu:", rearrangeParts: ["My parents", "after my graduation.", "going to", "are", "change their jobs"], correctAnswer: "My parents are going to change their jobs after my graduation.", explanation: "Bố mẹ tôi sẽ đổi việc sau khi tôi tốt nghiệp." },
+            { id: 45, type: QuestionType.MULTIPLE_CHOICE, questionText: "Do you know what she … at the moment?", options: ["does", "doing", "doing is", "is doing"], correctAnswer: "is doing", explanation: "At the moment -> Hiện tại tiếp diễn (is doing)." },
+            { id: 46, type: QuestionType.FILL_IN_BLANK, questionText: "Her _ _ _ _ of birth is on July 2nd.", correctAnswer: "date", explanation: "Date of birth: Ngày sinh." },
+            { id: 47, type: QuestionType.MULTIPLE_CHOICE, questionText: "Please don’t … so much noise.", options: ["go", "make", "do", "take"], correctAnswer: "make", explanation: "Make noise: Làm ồn." },
+            { id: 48, type: QuestionType.FILL_IN_BLANK, questionText: "Her office is _ _ the sixth floor of the building.", correctAnswer: "on", explanation: "On the ... floor: Ở tầng..." },
+            { id: 49, type: QuestionType.FILL_IN_BLANK, questionText: "I’d like some beef and a dozen _ _ _ _ .", imageUrl: cleanUrl("https://res.ioe.vn/edu/EOlympic/ExamData/ImageExam/2019/2/22/636864264395076603_566X320.jpg"), correctAnswer: "eggs", explanation: "A dozen eggs: Một tá trứng." },
+            { id: 50, type: QuestionType.REARRANGE, questionText: "Sắp xếp câu:", rearrangeParts: ["the train.", "school if", "late for", "Jane will be", "she misses"], correctAnswer: "Jane will be late for school if she misses the train.", explanation: "Jane sẽ bị muộn học nếu lỡ chuyến tàu." },
+            { id: 51, type: QuestionType.REARRANGE, questionText: "Sắp xếp câu:", rearrangeParts: ["couldn’t enjoy", "Mr Pike", "stomachache.", "the meal", "because of"], correctAnswer: "Mr Pike couldn’t enjoy the meal because of stomachache.", explanation: "Ông Pike không thể thưởng thức bữa ăn vì đau dạ dày." },
+            { id: 52, type: QuestionType.MULTIPLE_CHOICE, questionText: "What doesn’t he have? - ....", audioUrl: cleanUrl("https://res.ioe.vn/edu/EOlympic/ExamData/ImageExam/2014/3/12/635302347187739278_Audio.mp3"), options: ["A tennis racquet", "A table tennis table", "A tennis paddle", "A table tennis paddle"], correctAnswer: "A table tennis table", explanation: "Nghe audio để chọn đáp án đúng." },
+            { id: 53, type: QuestionType.REARRANGE, questionText: "Sắp xếp câu:", rearrangeParts: ["invention.", "his", "successfully", "Bell", "demonstrated"], correctAnswer: "Bell successfully demonstrated his invention.", explanation: "Bell đã trình diễn thành công phát minh của mình." },
+            { id: 54, type: QuestionType.FILL_IN_BLANK, questionText: "A note to inform you are ill is a _ _ _ _ note.", correctAnswer: "sick", explanation: "Sick note: Giấy xin phép nghỉ ốm." },
+            { id: 55, type: QuestionType.MULTIPLE_CHOICE, questionText: "Listen and tick:", audioUrl: cleanUrl("https://res.ioe.vn/edu/EOlympic/ExamData/ImageExam/2014/3/12/635302352865993251_Audio.mp3"), options: ["They are thirty, so they want to drink.", "They are lovely. They want something pink.", "They are thirsty. They want something to drink.", "They are hungry. They want to bring something."], correctAnswer: "They are thirsty. They want something to drink.", explanation: "Nghe audio: Họ khát nước..." },
+            { id: 56, type: QuestionType.MULTIPLE_CHOICE, questionText: "How does your sister ...? – She’s cold.", options: ["do", "feel", "travel", "work"], correctAnswer: "feel", explanation: "How do you feel?: Bạn cảm thấy thế nào?" },
+            { id: 57, type: QuestionType.MULTIPLE_CHOICE, questionText: "Tony: Let’s have breakfast, Shin! - Shin: No, thanks. I will have it ….", options: ["me", "later", "much", "buy"], correctAnswer: "later", explanation: "Have it later: Ăn sau." },
+            { id: 58, type: QuestionType.MULTIPLE_CHOICE, questionText: "What does he like? - ....", audioUrl: cleanUrl("https://res.ioe.vn/edu/EOlympic/ExamData/ImageExam/2015/3/6/635612601878637771_Audio.mp3"), options: ["Spending time with her family", "Spending time with her friend", "Spending time on his homework", "Spending time on facebook"], correctAnswer: "Spending time on his homework", explanation: "Nghe audio." },
+            { id: 59, type: QuestionType.FILL_IN_BLANK, questionText: "It’s a quarter _ _ one.", correctAnswer: "to", explanation: "A quarter to/past." },
+            { id: 60, type: QuestionType.MULTIPLE_CHOICE, questionText: "What did they do last Monday? – They ....", options: ["play on the beach", "walk on the beach", "went swimming", "did went to the movies"], correctAnswer: "went swimming", explanation: "Quá khứ đơn: Went swimming." },
+            { id: 61, type: QuestionType.REARRANGE, questionText: "Sắp xếp câu:", rearrangeParts: ["and mother", "time your father", "When was", "the first", "meet each other?"], correctAnswer: "When was the first time your father and mother meet each other?", explanation: "Lần đầu tiên bố mẹ bạn gặp nhau là khi nào?" },
+            { id: 62, type: QuestionType.FILL_IN_BLANK, questionText: "Do you need any_ _ _ _ _ right now? – Yes, I need a glass of milk.", correctAnswer: "thing", explanation: "Anything: Bất cứ thứ gì." },
+            { id: 63, type: QuestionType.MULTIPLE_CHOICE, questionText: "Coughing and sneezing are the ... of the common cold.", options: ["prevent", "relieve", "cure", "symptoms"], correctAnswer: "symptoms", explanation: "Symptoms: Triệu chứng." },
+            { id: 64, type: QuestionType.FILL_IN_BLANK, questionText: "Mrs. Rebecca looks younger in her new str_ _ _ _ skirt.", correctAnswer: "iped", explanation: "Striped skirt: Váy kẻ sọc." },
+            { id: 65, type: QuestionType.FILL_IN_BLANK, questionText: "Don’t worry. Your cold will last just _ _ _ a few days.", correctAnswer: "for", explanation: "Last for: Kéo dài trong." },
+            { id: 66, type: QuestionType.MULTIPLE_CHOICE, questionText: "… don’t you go to the cinema for a new film tonight?", options: ["Why", "What", "When", "How"], correctAnswer: "Why", explanation: "Why don't you...: Tại sao bạn không... (Lời gợi ý)." },
+            { id: 67, type: QuestionType.FILL_IN_BLANK, questionText: "The past simple form of “think” is “_ _ _ _ _ _ _ ”.", correctAnswer: "thought", explanation: "Thought: Quá khứ của Think." },
+            { id: 68, type: QuestionType.REARRANGE, questionText: "Sắp xếp câu:", rearrangeParts: ["Don’t", "without", "take", "my books", "asking."], correctAnswer: "Don’t take my books without asking.", explanation: "Đừng lấy sách của tôi mà không hỏi." },
+            { id: 69, type: QuestionType.MULTIPLE_CHOICE, questionText: "Look at the picture. Which sentence is correct?", imageUrl: cleanUrl("https://res.ioe.vn/edu/EOlympic/ExamData/ImageExam/2018/4/10/636589493448356588_566X320.jpg"), options: ["The red ball is on the ground.", "The black and white ball is on the grass.", "The black and white ball is rolling.", "The pink ball is on the floor."], correctAnswer: "The red ball is on the ground.", explanation: "Dựa vào hình ảnh." },
+            { id: 70, type: QuestionType.FILL_IN_BLANK, questionText: "My dad _ _ _ _ times goes jogging when he has free time.", correctAnswer: "some", explanation: "Sometimes: Thỉnh thoảng." },
+            { id: 71, type: QuestionType.FILL_IN_BLANK, questionText: "The doctor told me to stop thinking and then took some exercises. I felt relaxing _ _ _ _ _ _ ard.", correctAnswer: "afterw", explanation: "Afterward: Sau đó." },
+            { id: 72, type: QuestionType.REARRANGE, questionText: "Sắp xếp câu:", rearrangeParts: ["is on", "Her date", "of May.", "twelfth", "of birth"], correctAnswer: "Her date of birth is on twelfth of May.", explanation: "Ngày sinh của cô ấy là 12 tháng 5." },
+            { id: 73, type: QuestionType.MULTIPLE_CHOICE, questionText: "I am ... of hearing ghost stories.", options: ["boring", "interested", "scared", "careful"], correctAnswer: "scared", explanation: "Scared of: Sợ hãi." },
+            { id: 74, type: QuestionType.MULTIPLE_CHOICE, questionText: "What does Lan hate? - ....", audioUrl: cleanUrl("https://res.ioe.vn/edu/EOlympic/ExamData/ImageExam/2014/3/12/635302349809011882_Audio.mp3"), options: ["The busy roads", "The noise and the busy roads", "The busy roads’ noise", "The noisy roads"], correctAnswer: "The noise and the busy roads", explanation: "Nghe audio." },
+            { id: 75, type: QuestionType.MULTIPLE_CHOICE, questionText: "I gave her a present yesterday. It means ....", options: ["she got a present from me yesterday", "she brought me a present yesterday", "she took a present for me yesterday", "all are correct"], correctAnswer: "she got a present from me yesterday", explanation: "Gave her = She got from me." },
+            { id: 76, type: QuestionType.FILL_IN_BLANK, questionText: "What _ _ _ wrong with her? – She had a stomachache.", correctAnswer: "was", explanation: "What was wrong... (Quá khứ vì câu trả lời là 'had')." },
+            { id: 77, type: QuestionType.REARRANGE, questionText: "Sắp xếp câu:", rearrangeParts: ["the right.", "to", "are on", "English books", "the shelf"], correctAnswer: "English books are on the shelf to the right.", explanation: "Sách tiếng Anh ở trên kệ bên phải." },
+            { id: 78, type: QuestionType.FILL_IN_BLANK, questionText: "It _ _ _ raining heavily when I got up in the morning.", correctAnswer: "was", explanation: "It was raining: Trời đang mưa (Quá khứ tiếp diễn)." },
+            { id: 79, type: QuestionType.FILL_IN_BLANK, questionText: "WE_ GH", correctAnswer: "I", explanation: "WEIGH: Cân nặng." },
+            { id: 80, type: QuestionType.MULTIPLE_CHOICE, questionText: "There is little oil in the bottle. We should buy … more.", options: ["few", "a few", "a little", "some"], correctAnswer: "a little", explanation: "Oil (không đếm được) -> A little." },
+            { id: 81, type: QuestionType.FILL_IN_BLANK, questionText: "It is nice to be able to talk and laugh with people who have _ _ _ _ _ _ _ interests.", audioUrl: cleanUrl("https://res.ioe.vn/edu/EOlympic/ExamData/ImageExam/2019/2/23/636865179169856340_Audio.mp3"), correctAnswer: "similar", explanation: "Similar interests: Sở thích giống nhau." },
+            { id: 82, type: QuestionType.REARRANGE, questionText: "Sắp xếp câu:", rearrangeParts: ["There are", "for young", "people.", "of entertainment", "many kinds"], correctAnswer: "There are many kinds of entertainment for young people.", explanation: "Có nhiều loại hình giải trí cho giới trẻ." },
+            { id: 83, type: QuestionType.FILL_IN_BLANK, questionText: "David doesn’t like his math _ _ _ _ _ _ _ very much.", audioUrl: cleanUrl("https://res.ioe.vn/edu/EOlympic/ExamData/ImageExam/2015/3/6/635612563218202151_Audio.mp3"), correctAnswer: "teacher", explanation: "Math teacher: Giáo viên toán." },
+            { id: 84, type: QuestionType.FILL_IN_BLANK, questionText: "’’Can you play the piano?’’ Adam a_ _ _ _ the girl.", correctAnswer: "sked", explanation: "Asked: Đã hỏi." },
+            { id: 85, type: QuestionType.MULTIPLE_CHOICE, questionText: "It rained ... last week and I couldn’t go out.", options: ["a lot", "lots", "many", "a few"], correctAnswer: "a lot", explanation: "Rained a lot: Mưa nhiều." },
+            { id: 86, type: QuestionType.MULTIPLE_CHOICE, questionText: "She avoided … at him when she spoke.", options: ["looking", "to look", "looked", "look"], correctAnswer: "looking", explanation: "Avoid + V-ing." },
+            { id: 87, type: QuestionType.MULTIPLE_CHOICE, questionText: "What happened to you yesterday? – Oh, I had a ... cold.", options: ["ill", "sick", "bad", "awful"], correctAnswer: "bad", explanation: "A bad cold: Cảm nặng." },
+            { id: 88, type: QuestionType.REARRANGE, questionText: "Sắp xếp câu:", rearrangeParts: ["thinking of", "my test", "tomorrow", "I am", "morning."], correctAnswer: "I am thinking of my test tomorrow morning.", explanation: "Tôi đang nghĩ về bài kiểm tra sáng mai." },
+            { id: 89, type: QuestionType.MULTIPLE_CHOICE, questionText: "Listen and tick:", audioUrl: cleanUrl("https://res.ioe.vn/edu/EOlympic/ExamData/ImageExam/2014/3/12/635302355599742053_Audio.mp3"), options: ["Would you like to go to the cinema with me tonight?", "Would you like to go to the museum with me tonight?", "Would you like to go to the restaurant with me tonight?", "Would you like to go to the meeting with me tonight?"], correctAnswer: "Would you like to go to the cinema with me tonight?", explanation: "Nghe audio." },
+            { id: 90, type: QuestionType.FILL_IN_BLANK, questionText: "I think that every day is a new day regardless of _ _ _ _ _ _ _ it is New Year’s Day or not.", audioUrl: cleanUrl("https://res.ioe.vn/edu/EOlympic/ExamData/ImageExam/2019/2/23/636865180734078106_Audio.mp3"), correctAnswer: "whether", explanation: "Regardless of whether: Bất kể liệu rằng." },
+            { id: 91, type: QuestionType.REARRANGE, questionText: "Sắp xếp câu:", rearrangeParts: ["over", "there.", "Look", "the girl", "at"], correctAnswer: "Look at the girl over there.", explanation: "Hãy nhìn cô gái đằng kia." },
+            { id: 92, type: QuestionType.FILL_IN_BLANK, questionText: "What _ _ _ _ _ going by bus? – Nice idea!", correctAnswer: "about", explanation: "What about...: Gợi ý làm gì." },
+            { id: 93, type: QuestionType.REARRANGE, questionText: "Sắp xếp câu:", rearrangeParts: ["daughter like", "of TV program", "best?", "What kinds", "does your"], correctAnswer: "What kinds of TV program does your daughter like best?", explanation: "Con gái bạn thích loại chương trình TV nào nhất?" },
+            { id: 94, type: QuestionType.REARRANGE, questionText: "Sắp xếp câu:", rearrangeParts: ["pass the exam.", "I want to", "moment because", "I’m studying", "very hard at the"], correctAnswer: "I’m studying very hard at the moment because I want to pass the exam.", explanation: "Tôi đang học rất chăm chỉ vì tôi muốn thi đỗ." },
+            { id: 95, type: QuestionType.REARRANGE, questionText: "Sắp xếp câu:", rearrangeParts: ["soccer and tennis.", "He", "such as", "playing sports", "likes"], correctAnswer: "He likes playing sports such as soccer and tennis.", explanation: "Anh ấy thích chơi các môn thể thao như bóng đá và quần vợt." },
+            { id: 96, type: QuestionType.MULTIPLE_CHOICE, questionText: "Why don’t we go … a walk?", options: ["for", "in", "with", "about"], correctAnswer: "for", explanation: "Go for a walk: Đi dạo." },
+            { id: 97, type: QuestionType.MULTIPLE_CHOICE, questionText: "You don’t need to buy anything for your room. It is ….", options: ["boring", "delicious", "awfu", "furnished"], correctAnswer: "furnished", explanation: "Furnished: Đã có đủ nội thất." },
+            { id: 98, type: QuestionType.MULTIPLE_CHOICE, questionText: "Choose the word that has the underlined part pronounced differently:", options: ["math", "that", "mother", "father"], correctAnswer: "math", explanation: "'Math' /θ/, các từ còn lại /ð/." },
+            { id: 99, type: QuestionType.MULTIPLE_CHOICE, questionText: "You have a tooth that hurts. It means you have a ....", options: ["teethache", "toothache", "tooth’s ache", "teeth’s ache"], correctAnswer: "toothache", explanation: "Toothache: Đau răng." },
+            { id: 100, type: QuestionType.FILL_IN_BLANK, questionText: "What’s the matter, Mike? – I have a t_ _ thache.", correctAnswer: "oo", explanation: "Toothache." },
+            { id: 101, type: QuestionType.MULTIPLE_CHOICE, questionText: "Let me tell you what I ... every day here.", options: ["am doing", "did", "will do", "do"], correctAnswer: "do", explanation: "Every day -> Hiện tại đơn (do)." },
+            { id: 102, type: QuestionType.FILL_IN_BLANK, questionText: "Goodbye! – Bye, _ _ _ you later.", correctAnswer: "See", explanation: "See you later: Hẹn gặp lại." },
+            { id: 103, type: QuestionType.REARRANGE, questionText: "Sắp xếp câu:", rearrangeParts: ["Robert!", "dirty", "in the washing machine,", "clothes", "Put these"], correctAnswer: "Put these dirty clothes in the washing machine, Robert!", explanation: "Hãy bỏ quần áo bẩn vào máy giặt, Robert!" },
+            { id: 104, type: QuestionType.FILL_IN_BLANK, questionText: "You should take a hot shower right now or you may catch a _ _ _ _ .", correctAnswer: "cold", explanation: "Catch a cold: Bị cảm lạnh." },
+            { id: 105, type: QuestionType.FILL_IN_BLANK, questionText: "My house is between the bookstore _ _ _ drugstore.", correctAnswer: "and", explanation: "Between ... and ...: Ở giữa ... và ..." },
+            { id: 106, type: QuestionType.MULTIPLE_CHOICE, questionText: "What did the woman thank Steve for?", audioUrl: cleanUrl("https://res.ioe.vn/edu/EOlympic/ExamData/ImageExam/2016/12/8/636168091563106144_Audio.mp3"), options: ["coming to her house-warming party", "inviting her to his house-warming party", "helping her decorate her house", "helping her buy some furniture"], correctAnswer: "coming to her house-warming party", explanation: "Nghe audio." },
+            { id: 107, type: QuestionType.REARRANGE, questionText: "Sắp xếp câu:", rearrangeParts: ["wild animals.", "to see the", "the zoo for", "a while", "We stopped at"], correctAnswer: "We stopped at the zoo for a while to see the wild animals.", explanation: "Chúng tôi dừng lại ở sở thú một lúc để xem động vật hoang dã." },
+            { id: 108, type: QuestionType.REARRANGE, questionText: "Sắp xếp câu:", rearrangeParts: ["a one of", "Reading", "books is", "the most", "wonderful experience."], correctAnswer: "Reading books is one of the most wonderful experience.", explanation: "Đọc sách là một trong những trải nghiệm tuyệt vời nhất." },
+            { id: 109, type: QuestionType.FILL_IN_BLANK, questionText: "Staying at _ _ _ _ would be better than going out tonight.", correctAnswer: "home", explanation: "Stay at home: Ở nhà." },
+            { id: 110, type: QuestionType.MULTIPLE_CHOICE, questionText: "What does his brother like? - ....", audioUrl: cleanUrl("https://res.ioe.vn/edu/EOlympic/ExamData/ImageExam/2014/3/12/635302346722546461_Audio.mp3"), options: ["Volleyball", "Baseball", "Basketball", "Football"], correctAnswer: "Baseball", explanation: "Nghe audio." },
+            { id: 111, type: QuestionType.REARRANGE, questionText: "Sắp xếp câu:", rearrangeParts: ["class.", "It’s", "piano", "time for", "my"], correctAnswer: "It’s time for my piano class.", explanation: "Đã đến giờ học piano của tôi." },
+            { id: 112, type: QuestionType.FILL_IN_BLANK, questionText: "_ _ _ _ does she iron her clothes? – On Sundays.", correctAnswer: "When", explanation: "When: Khi nào." },
+            { id: 113, type: QuestionType.REARRANGE, questionText: "Sắp xếp câu:", rearrangeParts: ["a big city.", "It is", "apartment in", "to find an", "not easy"], correctAnswer: "It is not easy to find an apartment in a big city.", explanation: "Không dễ để tìm căn hộ ở thành phố lớn." },
+            { id: 114, type: QuestionType.FILL_IN_BLANK, questionText: "Billy has a running _ _ _ _ and slight fever. He probably catches a bad cold.", correctAnswer: "nose", explanation: "Running nose: Sổ mũi." },
+            { id: 115, type: QuestionType.REARRANGE, questionText: "Sắp xếp câu:", rearrangeParts: ["The dentist", "kindly.", "smiled", "him", "at"], correctAnswer: "The dentist smiled at him kindly.", explanation: "Nha sĩ mỉm cười với anh ấy một cách ân cần." },
+            { id: 116, type: QuestionType.FILL_IN_BLANK, questionText: "My father often drinks a _ _ _ of tea in the morning.", correctAnswer: "cup", explanation: "Cup of tea: Tách trà." },
+            { id: 117, type: QuestionType.FILL_IN_BLANK, questionText: "Which do you like better, news_ _ _ _ _ or magazine?", correctAnswer: "paper", explanation: "Newspaper: Báo." },
+            { id: 118, type: QuestionType.REARRANGE, questionText: "Sắp xếp câu:", rearrangeParts: ["your vacation", "Are you", "going", "abroad for", "next year?"], correctAnswer: "Are you going abroad for your vacation next year?", explanation: "Bạn có dự định đi nước ngoài nghỉ lễ vào năm tới không?" },
+            { id: 119, type: QuestionType.FILL_IN_BLANK, questionText: "Nam enjoys listening _ _ music while he’s cooking meals.", correctAnswer: "to", explanation: "Listen to music: Nghe nhạc." },
+            { id: 120, type: QuestionType.FILL_IN_BLANK, questionText: "An: Did Jane _ _ _ _ off her bike? - Tony: Yes, she did.", imageUrl: cleanUrl("https://res.ioe.vn/edu/EOlympic/ExamData/ImageExam/2018/4/10/636589515942423177_566X320.jpg"), correctAnswer: "fall", explanation: "Fall off: Ngã xe." },
+            { id: 121, type: QuestionType.FILL_IN_BLANK, questionText: "I like Music because I want to be a famous _ _ _ _ _ _ .", correctAnswer: "singer", explanation: "Music -> Singer (Ca sĩ)." },
+            { id: 122, type: QuestionType.FILL_IN_BLANK, questionText: "The newspaper is a means of c_ _ _ _ _ _ _ _ tion.", correctAnswer: "ommunica", explanation: "Communication: Giao tiếp/truyền thông." },
+            { id: 123, type: QuestionType.MULTIPLE_CHOICE, questionText: "Is she going to … you this summer?", options: ["visit", "visits", "visited", "visiting"], correctAnswer: "visit", explanation: "Going to + V-infinitive." },
+            { id: 124, type: QuestionType.MULTIPLE_CHOICE, questionText: "He can’t drink beer. Can you? – ....", options: ["I too can’t", "Neither can I", "I can drink beer either", "All are correct"], correctAnswer: "Neither can I", explanation: "Đồng tình phủ định: Neither can I." },
+            { id: 125, type: QuestionType.FILL_IN_BLANK, questionText: "How _ _ _ _ _ do you visit your relatives? – Once a week.", correctAnswer: "often", explanation: "How often: Hỏi tần suất." },
+            { id: 126, type: QuestionType.REARRANGE, questionText: "Sắp xếp câu:", rearrangeParts: ["are going on", "My friends", "and I", "this summer.", "vacation"], correctAnswer: "My friends and I are going on vacation this summer.", explanation: "Tôi và bạn bè sẽ đi nghỉ hè này." },
+            { id: 127, type: QuestionType.REARRANGE, questionText: "Sắp xếp câu:", rearrangeParts: ["listening to", "the concert.", "music to", "Nam prefers", "going to"], correctAnswer: "Nam prefers listening to music to going to the concert.", explanation: "Nam thích nghe nhạc hơn là đi xem hòa nhạc." },
+            { id: 128, type: QuestionType.FILL_IN_BLANK, questionText: "When you don’t need a light, you should _ _ _ _ _ _ it off.", audioUrl: cleanUrl("https://res.ioe.vn/edu/EOlympic/ExamData/ImageExam/2015/1/8/635563324155221207_Audio.mp3"), correctAnswer: "switch", explanation: "Switch off: Tắt." },
+            { id: 129, type: QuestionType.MULTIPLE_CHOICE, questionText: "Could you tell me … to get to the post office?", options: ["how", "what way", "what direction", "in what way"], correctAnswer: "how", explanation: "Tell me how to get to...: Chỉ tôi cách đi đến..." },
+            { id: 130, type: QuestionType.MULTIPLE_CHOICE, questionText: "How do you do? I’m Nick. - …", options: ["Hello, I’m Peter. Nice to meet you.", "I’m fine, thanks.", "I’m ten years old.", "Very well, thank you."], correctAnswer: "Hello, I’m Peter. Nice to meet you.", explanation: "Đáp lại lời chào." },
+            { id: 131, type: QuestionType.MULTIPLE_CHOICE, questionText: "What do they prefer? - ....", audioUrl: cleanUrl("https://res.ioe.vn/edu/EOlympic/ExamData/ImageExam/2015/3/6/635612602705439223_Audio.mp3"), options: ["Watching sport", "Watching the course", "Taking part in the course", "Taking part in sports"], correctAnswer: "Watching sport", explanation: "Nghe audio." },
+            { id: 132, type: QuestionType.MULTIPLE_CHOICE, questionText: "’’Supermarket’’ has ... syllables.", options: ["two", "three", "four", "five"], correctAnswer: "four", explanation: "Su-per-mar-ket (4 âm tiết)." },
+            { id: 133, type: QuestionType.FILL_IN_BLANK, questionText: "She walks to school. It means she goes to school on _ _ _ _ .", correctAnswer: "foot", explanation: "On foot: Đi bộ." },
+            { id: 134, type: QuestionType.MULTIPLE_CHOICE, questionText: "John enjoys … tennis.", options: ["playing", "play", "played", "to play"], correctAnswer: "playing", explanation: "Enjoy + V-ing." },
+            { id: 135, type: QuestionType.FILL_IN_BLANK, questionText: "Alexander Graham Bell worked with people who could neither speak _ _ _ hear.", correctAnswer: "nor", explanation: "Neither ... nor: Không ... cũng không." },
+            { id: 136, type: QuestionType.MULTIPLE_CHOICE, questionText: "The Boeing 747 is twice … the Boeing 707.", options: ["bigger than", "as bigger as", "more bigger than", "as big as"], correctAnswer: "as big as", explanation: "Twice as big as: Lớn gấp đôi." },
+            { id: 137, type: QuestionType.MULTIPLE_CHOICE, questionText: "There are … people, cars, buses, taxis and lorries in the big cities.", options: ["little", "many", "much", "any"], correctAnswer: "many", explanation: "People, cars... (đếm được số nhiều) -> Many." },
+            { id: 138, type: QuestionType.FILL_IN_BLANK, questionText: "You looked pale and tired. You should s_ _ _ inside at recess.", correctAnswer: "tay", explanation: "Stay inside: Ở trong nhà/lớp." },
+            { id: 139, type: QuestionType.FILL_IN_BLANK, questionText: "I’m going to learn to drive. I never had time to learn _ _ _ _ I was younger.", correctAnswer: "when", explanation: "When I was younger: Khi tôi còn trẻ." },
+            { id: 140, type: QuestionType.FILL_IN_BLANK, questionText: "After the first two lessons we have a twenty-m_ _ _ _ _ break.", correctAnswer: "inute", explanation: "Twenty-minute break: Giờ nghỉ 20 phút." },
+            { id: 141, type: QuestionType.MULTIPLE_CHOICE, questionText: "Can we stop … the next village?", options: ["in", "at", "on", "since"], correctAnswer: "at", explanation: "Stop at: Dừng lại ở." },
+            { id: 142, type: QuestionType.REARRANGE, questionText: "Sắp xếp câu:", rearrangeParts: ["to ask her some", "goes out?", "before she", "Do you want", "questions"], correctAnswer: "Do you want to ask her some questions before she goes out?", explanation: "Bạn có muốn hỏi cô ấy vài câu trước khi cô ấy ra ngoài không?" },
+            { id: 143, type: QuestionType.FILL_IN_BLANK, questionText: "His hair should be _ _ _ . It is too long.", correctAnswer: "cut", explanation: "Should be cut: Nên được cắt." },
+            { id: 144, type: QuestionType.FILL_IN_BLANK, questionText: "_ _ _ _ you ever been to Ho Chi Minh city?", correctAnswer: "Have", explanation: "Have you ever... (Hiện tại hoàn thành)." },
+            { id: 145, type: QuestionType.REARRANGE, questionText: "Sắp xếp câu:", rearrangeParts: ["at night.", "drinks", "Tom", "milk", "usually"], correctAnswer: "Tom usually drinks milk at night.", explanation: "Tom thường uống sữa vào buổi tối." },
+            { id: 146, type: QuestionType.FILL_IN_BLANK, questionText: "_ ERVOUS", correctAnswer: "N", explanation: "NERVOUS: Lo lắng." },
+            { id: 147, type: QuestionType.MULTIPLE_CHOICE, questionText: "We ... waste paper and scrap metal to protect the environment.", options: ["recycle", "damage", "keep off", "turn off"], correctAnswer: "recycle", explanation: "Recycle: Tái chế." },
+            { id: 148, type: QuestionType.REARRANGE, questionText: "Sắp xếp câu:", rearrangeParts: ["Remember", "your", "numbers.", "to check", "flight"], correctAnswer: "Remember to check your flight numbers.", explanation: "Hãy nhớ kiểm tra số hiệu chuyến bay của bạn." },
+            { id: 149, type: QuestionType.FILL_IN_BLANK, questionText: "The past form of “cut” is “_ _ _ ”.", correctAnswer: "cut", explanation: "Cut (quá khứ vẫn là cut)." },
+            { id: 150, type: QuestionType.MULTIPLE_CHOICE, questionText: "There are three … on the ….", imageUrl: cleanUrl("https://res.ioe.vn/edu/EOlympic/ExamData/ImageExam/2019/2/22/636864231785308072_566X320.jpg"), options: ["cushions / sofa", "rugs / couch", "posters / shelf", "magazine / floor"], correctAnswer: "cushions / sofa", explanation: "Dựa vào hình ảnh: Gối dựa trên ghế sofa." },
+            { id: 151, type: QuestionType.FILL_IN_BLANK, questionText: "How _ _ _ _ are you going to stay here? – Just 2 days.", correctAnswer: "long", explanation: "How long: Bao lâu." },
+            { id: 152, type: QuestionType.REARRANGE, questionText: "Sắp xếp câu:", rearrangeParts: ["Will you", "be angry", "if he", "refuses to", "help you?"], correctAnswer: "Will you be angry if he refuses to help you?", explanation: "Bạn có giận nếu anh ấy từ chối giúp bạn không?" },
+            { id: 153, type: QuestionType.MULTIPLE_CHOICE, questionText: "What class ... they in?", options: ["do", "are", "is", "does"], correctAnswer: "are", explanation: "They (số nhiều) -> Are." },
+            { id: 154, type: QuestionType.REARRANGE, questionText: "Sắp xếp câu:", rearrangeParts: ["eating.", "You mush", "wash the", "vegetables", "carefully before"], correctAnswer: "You mush wash the vegetables carefully before eating.", explanation: "Bạn phải rửa rau cẩn thận trước khi ăn." },
+            { id: 155, type: QuestionType.MULTIPLE_CHOICE, questionText: "Listen and tick:", audioUrl: cleanUrl("https://res.ioe.vn/edu/EOlympic/ExamData/ImageExam/2014/3/12/635302359764013367_Audio.mp3"), options: ["The doctor says that you shouldn’t spend time playing video games.", "The teacher says that you should spend little time playing video games.", "The teacher says that you shouldn’t spend much time playing video games.", "The doctor says that you should spend less time playing video games."], correctAnswer: "The doctor says that you should spend less time playing video games.", explanation: "Nghe audio." },
+            { id: 156, type: QuestionType.REARRANGE, questionText: "Sắp xếp câu:", rearrangeParts: ["The early", "into my", "room.", "flooded", "morning sunlight"], correctAnswer: "The early morning sunlight flooded into my room.", explanation: "Ánh nắng sớm mai tràn vào phòng tôi." },
+            { id: 157, type: QuestionType.FILL_IN_BLANK, questionText: "I talked to my _ _ _ _ _ _ _ _ _ and I helped her trim a tree.", audioUrl: cleanUrl("https://res.ioe.vn/edu/EOlympic/ExamData/ImageExam/2017/3/3/636241436423209923_Audio.mp3"), correctAnswer: "neighbour", explanation: "Neighbour: Hàng xóm." },
+            { id: 158, type: QuestionType.REARRANGE, questionText: "Sắp xếp câu:", rearrangeParts: ["She", "yesterday.", "fruit", "ate", "a lot of"], correctAnswer: "She ate a lot of fruit yesterday.", explanation: "Cô ấy đã ăn rất nhiều trái cây hôm qua." },
+            { id: 159, type: QuestionType.MULTIPLE_CHOICE, questionText: "What does she prefer? - ....", audioUrl: cleanUrl("https://res.ioe.vn/edu/EOlympic/ExamData/ImageExam/2015/3/6/635612602275658468_Audio.mp3"), options: ["Horror movies", "Action movies", "Thriller movies", "Romantic movies"], correctAnswer: "Romantic movies", explanation: "Nghe audio." },
+            { id: 160, type: QuestionType.FILL_IN_BLANK, questionText: "Nam studies very well. He sings beautifully, _ _ _ .", correctAnswer: "too", explanation: "Too: Cũng vậy (cuối câu khẳng định)." },
+            { id: 161, type: QuestionType.REARRANGE, questionText: "Sắp xếp câu:", rearrangeParts: ["received a", "good education.", "When", "child, she", "being a"], correctAnswer: "When being a child, she received a good education.", explanation: "Khi còn nhỏ, cô ấy đã nhận được một nền giáo dục tốt." },
+            { id: 162, type: QuestionType.MULTIPLE_CHOICE, questionText: "How often do you jog? – ....", options: ["Three times a week", "Third time a week", "Third times a week", "Three time a week"], correctAnswer: "Three times a week", explanation: "Three times a week: 3 lần một tuần." },
+            { id: 163, type: QuestionType.FILL_IN_BLANK, questionText: "Last year my daughter _ _ _ one meter tall.", correctAnswer: "was", explanation: "Was: Đã là (quá khứ)." },
+            { id: 164, type: QuestionType.FILL_IN_BLANK, questionText: "_ _ _ will clean our room tomorrow, Jack? – Robert and David.", correctAnswer: "Who", explanation: "Who: Ai." },
+            { id: 165, type: QuestionType.MULTIPLE_CHOICE, questionText: "Odd one out:", options: ["at present", "at the moment", "now", "yesterday"], correctAnswer: "yesterday", explanation: "'Yesterday' (quá khứ), các từ còn lại là dấu hiệu hiện tại tiếp diễn." },
+            { id: 166, type: QuestionType.FILL_IN_BLANK, questionText: "My grandmother was very old, but she was very _ _ _ _ _ _ _ .", audioUrl: cleanUrl("https://res.ioe.vn/edu/EOlympic/ExamData/ImageExam/2017/3/3/636241442929160195_Audio.mp3"), correctAnswer: "healthy", explanation: "Healthy: Khỏe mạnh." },
+            { id: 167, type: QuestionType.MULTIPLE_CHOICE, questionText: "My brother is 1.7 meters .... I’m much shorter than him.", options: ["high", "height", "tall", "long"], correctAnswer: "tall", explanation: "Tall: Cao (dùng cho người)." },
+            { id: 168, type: QuestionType.FILL_IN_BLANK, questionText: "Drinking and smoking will do great harm to people’s _ _ _ _ _ _ .", correctAnswer: "health", explanation: "Health: Sức khỏe." },
+            { id: 169, type: QuestionType.REARRANGE, questionText: "Sắp xếp câu:", rearrangeParts: ["How did he", "his experiments?", "get", "money", "for"], correctAnswer: "How did he get money for his experiments?", explanation: "Anh ấy đã kiếm tiền cho các thí nghiệm của mình như thế nào?" },
+            { id: 170, type: QuestionType.MULTIPLE_CHOICE, questionText: "We listen to sounds and noises with our ....", options: ["eyes", "nose", "mouth", "ears"], correctAnswer: "ears", explanation: "Ears: Tai." },
+            { id: 171, type: QuestionType.MULTIPLE_CHOICE, questionText: "Pain” has the same meaning with “...”.", options: ["scared", "harvest", "useful", "ache"], correctAnswer: "ache", explanation: "Pain = Ache (Đau)." },
+            { id: 172, type: QuestionType.FILL_IN_BLANK, questionText: "I am afraid of _ _ _ _ _ .", audioUrl: cleanUrl("https://res.ioe.vn/edu/EOlympic/ExamData/ImageExam/2017/3/3/636241443922130973_Audio.mp3"), correctAnswer: "ghost", explanation: "Ghost: Ma." },
+            { id: 173, type: QuestionType.FILL_IN_BLANK, questionText: "A lot of work is being done _ _ students.", correctAnswer: "by", explanation: "Done by: Được làm bởi." },
+            { id: 174, type: QuestionType.REARRANGE, questionText: "Sắp xếp câu:", rearrangeParts: ["Adam will", "in the", "talented artist", "become a", "near future."], correctAnswer: "Adam will become a talented artist in the near future.", explanation: "Adam sẽ trở thành một nghệ sĩ tài năng trong tương lai gần." },
+            { id: 175, type: QuestionType.REARRANGE, questionText: "Sắp xếp câu:", rearrangeParts: ["a book", "for health", "He reads", "about Yoga", "problems."], correctAnswer: "He reads a book about Yoga for health problems.", explanation: "Anh ấy đọc sách về Yoga cho các vấn đề sức khỏe." },
+            { id: 176, type: QuestionType.FILL_IN_BLANK, questionText: "How much does it _ _ _ _ to mail a local letter in Vietnam?", correctAnswer: "cost", explanation: "Cost: Tốn bao nhiêu tiền." },
+            { id: 177, type: QuestionType.MULTIPLE_CHOICE, questionText: "Choose the word that has the underlined part pronounced differently:", options: ["temple", "help", "market", "hotel"], correctAnswer: "market", explanation: "'Market' /ɪ/, các từ còn lại /e/." },
+            { id: 178, type: QuestionType.FILL_IN_BLANK, questionText: "I try to speak English as much as possible to _ _ _ _ _ ve it.", correctAnswer: "impro", explanation: "Improve: Cải thiện." },
+            { id: 179, type: QuestionType.REARRANGE, questionText: "Sắp xếp câu:", rearrangeParts: ["start selling", "When did", "popcorn?", "theaters", "movie"], correctAnswer: "When did movie theaters start selling popcorn?", explanation: "Khi nào rạp chiếu phim bắt đầu bán bỏng ngô?" },
+            { id: 180, type: QuestionType.MULTIPLE_CHOICE, questionText: "What does his brother study hard for? - ....", audioUrl: cleanUrl("https://res.ioe.vn/edu/EOlympic/ExamData/ImageExam/2013/11/27/635211653295362217_Audio.mp3"), options: ["Getting good marks", "Passing the final exam at university", "Passing the entrance exam to the university", "Studying abroad"], correctAnswer: "Passing the entrance exam to the university", explanation: "Nghe audio." },
+            { id: 181, type: QuestionType.MULTIPLE_CHOICE, questionText: "I usually have ... in the morning.", options: ["baths", "bathing", "these baths", "a bath"], correctAnswer: "a bath", explanation: "Have a bath: Tắm." },
+            { id: 182, type: QuestionType.FILL_IN_BLANK, questionText: "Mary bought a _ _ _ of pictures books.", correctAnswer: "set", explanation: "A set of: Một bộ." },
+            { id: 183, type: QuestionType.FILL_IN_BLANK, questionText: "This dictionary is very useful _ _ _ you to learn English.", correctAnswer: "for", explanation: "Useful for: Có ích cho." },
+            { id: 184, type: QuestionType.REARRANGE, questionText: "Sắp xếp câu:", rearrangeParts: ["Most of", "ten years old.", "the trees in", "less than", "our garden are"], correctAnswer: "Most of the trees in our garden are less than ten years old.", explanation: "Hầu hết cây trong vườn nhà tôi đều dưới 10 năm tuổi." },
+            { id: 185, type: QuestionType.MULTIPLE_CHOICE, questionText: "Choose the word that has the underlined part pronounced differently:", options: ["heavy", "hungry", "yellow", "country"], correctAnswer: "yellow", explanation: "'Yellow' /əʊ/, các từ còn lại có đuôi y phát âm /i/." },
+            { id: 186, type: QuestionType.MULTIPLE_CHOICE, questionText: "I spoke very slowly … he didn’t understand English very well.", options: ["so that", "because", "due to", "because of"], correctAnswer: "because", explanation: "Because + Mệnh đề." },
+            { id: 187, type: QuestionType.MULTIPLE_CHOICE, questionText: "The past form of “touch” is “...”.", options: ["touched", "taught", "touch", "thought"], correctAnswer: "touched", explanation: "Touched: Quá khứ của Touch." },
+            { id: 188, type: QuestionType.FILL_IN_BLANK, questionText: "She bought a computer to store _ _ _ _ _ _ _ _ _ _ _ .", audioUrl: cleanUrl("https://res.ioe.vn/edu/EOlympic/ExamData/ImageExam/2015/1/9/635563945870873844_Audio.mp3"), correctAnswer: "information", explanation: "Store information: Lưu trữ thông tin." },
+            { id: 189, type: QuestionType.REARRANGE, questionText: "Sắp xếp câu:", rearrangeParts: ["and an", "big eyes", "oval face.", "Ms. Lan", "has"], correctAnswer: "Ms. Lan has big eyes and an oval face.", explanation: "Cô Lan có đôi mắt to và khuôn mặt trái xoan." },
+            { id: 190, type: QuestionType.FILL_IN_BLANK, questionText: "There is a ten-_ _ _ _ _ building in front of my house.", imageUrl: cleanUrl("https://res.ioe.vn/edu/EOlympic/ExamData/ImageExam/2014/3/20/635309093237275331_566X320.jpg"), correctAnswer: "story", explanation: "Ten-story building: Tòa nhà 10 tầng." },
+            { id: 191, type: QuestionType.FILL_IN_BLANK, questionText: "Where is your mother? – She is in the sitting-room. She is _ _ _ _ _ _ _ a newspaper.", imageUrl: cleanUrl("https://res.ioe.vn/edu/EOlympic/ExamData/ImageExam/2016/2/26/635920775781168035_566X320.jpg"), correctAnswer: "reading", explanation: "Reading a newspaper: Đọc báo." },
+            { id: 192, type: QuestionType.MULTIPLE_CHOICE, questionText: "It’s a good movie” has similar meaning to “...”.", options: ["It’s a boring film", "It’s an interesting film", "It’s a long film", "It’s an awful film"], correctAnswer: "It’s an interesting film", explanation: "Good movie = Interesting film." },
+            { id: 193, type: QuestionType.REARRANGE, questionText: "Sắp xếp câu:", rearrangeParts: ["you go", "to bed.", "before", "You shouldn’t", "watch TV"], correctAnswer: "You shouldn’t watch TV before you go to bed.", explanation: "Bạn không nên xem TV trước khi đi ngủ." },
+            { id: 194, type: QuestionType.FILL_IN_BLANK, questionText: "Remember to _ _ _ _ these medicines. It makes you feel better.", correctAnswer: "take", explanation: "Take medicine: Uống thuốc." },
+            { id: 195, type: QuestionType.MULTIPLE_CHOICE, questionText: "Which sentence is correct?", options: ["I don’t have any holidays last year.", "I didn’t had any holidays last year.", "I didn’t have any holidays last year.", "I don’t had any holidays last year."], correctAnswer: "I didn’t have any holidays last year.", explanation: "Last year (quá khứ) -> Didn't have." },
+            { id: 196, type: QuestionType.MULTIPLE_CHOICE, questionText: "Clara often does all her homework ... night.", options: ["at", "in", "on", "for"], correctAnswer: "at", explanation: "At night: Vào ban đêm." },
+            { id: 197, type: QuestionType.MULTIPLE_CHOICE, questionText: "... helpful to your mother! She’s very busy.", options: ["Let’s", "Be", "Is", "Was"], correctAnswer: "Be", explanation: "Be helpful: Hãy giúp đỡ (Mệnh lệnh)." },
+            { id: 198, type: QuestionType.FILL_IN_BLANK, questionText: "I was _ _ home all day yesterday.", correctAnswer: "at", explanation: "At home: Ở nhà." },
+            { id: 199, type: QuestionType.MULTIPLE_CHOICE, questionText: "Do you want some ... these cakes?", options: ["to", "of", "with", "on"], correctAnswer: "of", explanation: "Some of these: Một vài trong số những..." },
+            { id: 200, type: QuestionType.REARRANGE, questionText: "Sắp xếp câu:", rearrangeParts: ["eat", "They", "healthful and", "only", "delicious food."], correctAnswer: "They eat only healthful and delicious food.", explanation: "Họ chỉ ăn những thực phẩm lành mạnh và ngon miệng." }
+        ];
+
+        // ==========================================
+        // 3. COMPONENTS
+        // ==========================================
+
+        const AudioPlayer = ({ src }) => {
+          const audioRef = useRef(null);
+          const [isPlaying, setIsPlaying] = useState(false);
+
+          useEffect(() => {
+            setIsPlaying(false);
+            if (audioRef.current) {
+                audioRef.current.load();
+            }
+          }, [src]);
+
+          const togglePlay = () => {
+            if (audioRef.current) {
+              if (isPlaying) {
+                audioRef.current.pause();
+              } else {
+                audioRef.current.play();
+              }
+              setIsPlaying(!isPlaying);
+            }
+          };
+
+          return (
+            <div className="flex items-center space-x-2 mt-4 mb-2 bg-blue-50 p-2 rounded-lg border border-blue-100 w-fit">
+              <button
+                onClick={togglePlay}
+                className={`w-10 h-10 flex items-center justify-center rounded-full transition-colors ${
+                  isPlaying ? 'bg-red-500 hover:bg-red-600' : 'bg-blue-500 hover:bg-blue-600'
+                } text-white shadow-sm`}
+                aria-label={isPlaying ? "Pause audio" : "Play audio"}
+              >
+                {isPlaying ? (
+                  <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                    <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zM7 8a1 1 0 012 0v4a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v4a1 1 0 102 0V8a1 1 0 00-1-1z" clipRule="evenodd" />
+                  </svg>
+                ) : (
+                  <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                    <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" clipRule="evenodd" />
+                  </svg>
+                )}
+              </button>
+              <span className="text-sm text-blue-800 font-medium">Listen to the question</span>
+              <audio
+                ref={audioRef}
+                src={src}
+                onEnded={() => setIsPlaying(false)}
+                className="hidden"
+              />
+            </div>
+          );
+        };
+
+        const QuestionCard = ({
+          question,
+          onAnswerSubmit,
+          showFeedback,
+          userAnswer
+        }) => {
+          const [inputValue, setInputValue] = useState('');
+          const [rearrangeOrder, setRearrangeOrder] = useState([]);
+          const [availableParts, setAvailableParts] = useState([]);
+          const [isHintVisible, setIsHintVisible] = useState(false);
+
+          useEffect(() => {
+            setInputValue('');
+            setIsHintVisible(false);
+            
+            if (question.type === QuestionType.REARRANGE && question.rearrangeParts) {
+              setRearrangeOrder([]);
+              setAvailableParts([...question.rearrangeParts]); 
+            }
+            if (userAnswer) {
+                if (question.type !== QuestionType.REARRANGE) {
+                    setInputValue(userAnswer);
+                }
+            }
+          }, [question, userAnswer, showFeedback]);
+
+          const handleSubmit = () => {
+            if (showFeedback) return;
+
+            let finalAnswer = '';
+            if (question.type === QuestionType.MULTIPLE_CHOICE) {
+                finalAnswer = inputValue;
+            } else if (question.type === QuestionType.FILL_IN_BLANK) {
+                finalAnswer = inputValue.trim();
+            } else if (question.type === QuestionType.REARRANGE) {
+                finalAnswer = rearrangeOrder.join(' ');
+            }
+            
+            if (finalAnswer) {
+                onAnswerSubmit(finalAnswer);
+            }
+          };
+
+          const handleOptionClick = (option) => {
+            if (showFeedback) return;
+            setInputValue(option);
+            onAnswerSubmit(option);
+          };
+
+          const handleRearrangeClick = (word, fromAvailable) => {
+            if (showFeedback) return;
+
+            if (fromAvailable) {
+              setAvailableParts(prev => prev.filter(w => w !== word));
+              setRearrangeOrder(prev => [...prev, word]);
+            } else {
+              setRearrangeOrder(prev => prev.filter(w => w !== word));
+              setAvailableParts(prev => [...prev, word]);
+            }
+          };
+
+          const isCorrect = userAnswer?.toLowerCase().trim() === question.correctAnswer.toLowerCase().trim();
+
+          return (
+            <div className="bg-white rounded-2xl shadow-xl p-6 md:p-8 max-w-3xl w-full mx-auto animate-fade-in relative overflow-hidden flex flex-col">
+              <div className="mb-6">
+                <div className="flex justify-between items-start mb-4">
+                    <div className="flex gap-2 flex-wrap">
+                        <span className="inline-block px-3 py-1 text-xs font-bold tracking-wider text-blue-600 bg-blue-100 rounded-full mb-2">
+                            QUESTION {question.id}
+                        </span>
+                        {!showFeedback && (
+                            <button
+                                onClick={() => setIsHintVisible(!isHintVisible)}
+                                className={`inline-flex items-center px-3 py-1 text-xs font-bold tracking-wider rounded-full mb-2 transition-colors ${
+                                    isHintVisible 
+                                    ? 'bg-yellow-200 text-yellow-800' 
+                                    : 'bg-yellow-100 text-yellow-700 hover:bg-yellow-200'
+                                }`}
+                            >
+                                <svg className="w-3 h-3 mr-1" fill="currentColor" viewBox="0 0 20 20"><path d="M11 3a1 1 0 10-2 0v1a1 1 0 102 0V3zM15.657 5.757a1 1 0 00-1.414-1.414l-.707.707a1 1 0 001.414 1.414l.707-.707zM18 10a1 1 0 01-1 1h-1a1 1 0 110-2h1a1 1 0 011 1zM5.05 6.464A1 1 0 106.464 5.05l-.707-.707a1 1 0 00-1.414 1.414l.707.707zM5 10a1 1 0 01-1 1H3a1 1 0 110-2h1a1 1 0 011 1zM8 16v-1h4v1a2 2 0 11-4 0zM12 14c.015-.34.208-.646.477-.859a4 4 0 10-4.954 0c.27.213.462.519.476.859h4.002z" /></svg>
+                                {isHintVisible ? 'Hide Hint' : 'Show Hint'}
+                            </button>
+                        )}
+                    </div>
+                     {question.type === QuestionType.REARRANGE && (
+                         <span className="text-xs text-gray-400 font-medium whitespace-nowrap ml-2">Tap words to arrange</span>
+                     )}
+                </div>
+                
+                {isHintVisible && !showFeedback && (
+                    <div className="mb-6 bg-yellow-50 border-l-4 border-yellow-400 p-4 rounded-r-lg animate-fade-in">
+                        <p className="text-sm text-yellow-800 font-bold mb-1 flex items-center">
+                            <svg className="w-4 h-4 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                            Gợi ý (Hint):
+                        </p>
+                        <p className="text-sm text-yellow-900 italic leading-relaxed">
+                            {question.explanation}
+                        </p>
+                    </div>
+                )}
+                
+                <h2 className="text-xl md:text-2xl font-bold text-gray-800 mb-6 leading-relaxed">
+                  {question.questionText}
+                </h2>
+                
+                {question.imageUrl && (
+                  <div className="mb-6 rounded-xl overflow-hidden border border-gray-100 shadow-sm bg-gray-50 flex justify-center p-2">
+                    <img 
+                      src={question.imageUrl} 
+                      alt={`Illustration for question ${question.id}`} 
+                      className="max-w-full h-auto max-h-[300px] object-contain rounded-lg"
+                      loading="lazy"
+                    />
+                  </div>
+                )}
+                
+                {question.audioUrl && (
+                  <div className="flex justify-center mb-6">
+                     <AudioPlayer src={question.audioUrl} />
+                  </div>
+                )}
+              </div>
+
+              <div className="mb-8 flex-grow">
+                {question.type === QuestionType.MULTIPLE_CHOICE && question.options && (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    {question.options.map((option, idx) => {
+                       let btnClass = "w-full text-left p-4 rounded-xl border-2 transition-all duration-200 flex items-center shadow-sm ";
+                       if (showFeedback) {
+                           if (option === question.correctAnswer) {
+                               btnClass += "border-green-500 bg-green-50 text-green-800 font-bold shadow-green-100";
+                           } else if (option === userAnswer && option !== question.correctAnswer) {
+                               btnClass += "border-red-500 bg-red-50 text-red-800 opacity-80 shadow-red-100";
+                           } else {
+                               btnClass += "border-gray-100 text-gray-400 opacity-50 bg-gray-50";
+                           }
+                       } else {
+                           btnClass += "border-gray-200 hover:border-blue-400 hover:bg-blue-50 text-gray-700 bg-white hover:shadow-md";
+                       }
+
+                       return (
+                        <button
+                            key={idx}
+                            onClick={() => handleOptionClick(option)}
+                            disabled={showFeedback}
+                            className={btnClass}
+                        >
+                            <div className={`w-8 h-8 rounded-full border-2 mr-3 flex-shrink-0 flex items-center justify-center font-bold text-sm ${
+                                 showFeedback && option === question.correctAnswer ? 'border-green-500 bg-green-500 text-white' : 
+                                 showFeedback && option === userAnswer ? 'border-red-500 bg-red-500 text-white' :
+                                 'border-gray-300 text-gray-500'
+                            }`}>
+                                {['A', 'B', 'C', 'D'][idx]}
+                            </div>
+                            <span className="flex-grow">{option}</span>
+                        </button>
+                       );
+                    })}
+                  </div>
+                )}
+
+                {question.type === QuestionType.FILL_IN_BLANK && (
+                    <div className="relative max-w-lg mx-auto">
+                        <input
+                            type="text"
+                            value={inputValue}
+                            onChange={(e) => setInputValue(e.target.value)}
+                            onKeyDown={(e) => e.key === 'Enter' && handleSubmit()}
+                            disabled={showFeedback}
+                            placeholder="Type your answer..."
+                            className={`w-full p-4 pl-6 text-lg border-2 rounded-xl focus:outline-none transition-all shadow-sm ${
+                                showFeedback 
+                                 ? isCorrect 
+                                    ? 'border-green-500 bg-green-50 text-green-800 font-bold' 
+                                    : 'border-red-500 bg-red-50 text-red-800 font-bold'
+                                 : 'border-gray-200 focus:border-blue-500 text-gray-800 focus:shadow-md'
+                            }`}
+                        />
+                         {!showFeedback && (
+                            <button 
+                                onClick={handleSubmit}
+                                disabled={!inputValue.trim()}
+                                className="absolute right-2 top-2 bottom-2 bg-blue-600 text-white px-6 rounded-lg font-bold hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+                            >
+                                Submit
+                            </button>
+                         )}
+                    </div>
+                )}
+
+                {question.type === QuestionType.REARRANGE && (
+                    <div className="space-y-6">
+                         <div className={`min-h-[100px] p-5 rounded-xl border-2 flex flex-wrap gap-2 items-center content-start transition-colors ${
+                              showFeedback 
+                                 ? isCorrect 
+                                    ? 'border-green-500 bg-green-50' 
+                                    : 'border-red-500 bg-red-50'
+                                 : 'border-blue-200 bg-blue-50/50'
+                         }`}>
+                            {rearrangeOrder.length === 0 && !showFeedback && (
+                                <span className="text-gray-400 w-full text-center py-4 italic">Tap words below to build sentence...</span>
+                            )}
+                            {rearrangeOrder.map((word, idx) => (
+                                <button
+                                    key={`${word}-${idx}`}
+                                    onClick={() => handleRearrangeClick(word, false)}
+                                    disabled={showFeedback}
+                                    className="bg-white border border-blue-200 text-blue-800 px-3 py-2 rounded-lg shadow-sm hover:bg-red-50 hover:border-red-200 hover:text-red-600 transition-colors font-medium animate-fade-in"
+                                >
+                                    {word}
+                                </button>
+                            ))}
+                         </div>
+
+                         {!showFeedback && (
+                             <div className="flex flex-wrap gap-2 justify-center p-4 bg-gray-50 rounded-xl border border-gray-100">
+                                {availableParts.map((word, idx) => (
+                                    <button
+                                        key={`${word}-${idx}`}
+                                        onClick={() => handleRearrangeClick(word, true)}
+                                        className="bg-white border border-gray-200 text-gray-700 px-4 py-2 rounded-lg shadow-sm hover:border-blue-400 hover:text-blue-600 hover:shadow-md hover:-translate-y-0.5 active:scale-95 transition-all"
+                                    >
+                                        {word}
+                                    </button>
+                                ))}
+                             </div>
+                         )}
+                         
+                         {!showFeedback && (
+                            <div className="flex justify-center mt-4">
+                                <button 
+                                    onClick={handleSubmit}
+                                    disabled={rearrangeOrder.length === 0}
+                                    className="bg-blue-600 text-white py-3 px-10 rounded-xl font-bold hover:bg-blue-700 shadow-lg disabled:opacity-50 disabled:shadow-none transition-all transform hover:scale-105"
+                                >
+                                    Submit Answer
+                                </button>
+                            </div>
+                         )}
+                    </div>
+                )}
+              </div>
+
+              {showFeedback && (
+                <div className={`mt-auto p-5 rounded-xl border-l-4 animate-slide-up shadow-sm ${
+                    isCorrect ? 'bg-green-50 border-green-500' : 'bg-red-50 border-red-500'
+                }`}>
+                    <div className="flex items-center mb-3">
+                        <div className={`p-1.5 rounded-full mr-3 ${isCorrect ? 'bg-green-200 text-green-700' : 'bg-red-200 text-red-700'}`}>
+                            {isCorrect ? (
+                                 <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" /></svg>
+                            ) : (
+                                 <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M6 18L18 6M6 6l12 12" /></svg>
+                            )}
+                        </div>
+                        <h3 className={`text-lg font-bold ${isCorrect ? 'text-green-800' : 'text-red-800'}`}>
+                            {isCorrect ? 'Correct!' : 'Incorrect'}
+                        </h3>
+                    </div>
+                    
+                    {!isCorrect && (
+                        <div className="mb-4 text-red-800 bg-red-100/50 p-3 rounded-lg border border-red-100">
+                            <span className="font-bold text-xs uppercase tracking-wide opacity-70 mb-1 block">Correct Answer</span>
+                            <p className="font-semibold text-lg">{question.correctAnswer}</p>
+                        </div>
+                    )}
+                    
+                    <div className="text-gray-700 pt-2">
+                         <span className="font-bold text-xs uppercase tracking-wide text-gray-500 mb-1 block">Explanation</span>
+                         <p className="leading-relaxed">{question.explanation}</p>
+                    </div>
+                </div>
+              )}
+            </div>
+          );
+        };
+
+        const StartScreen = ({ onStart, totalQuestions }) => {
+          const [name, setName] = useState('');
+
+          const handleSubmit = () => {
+            if (name.trim()) {
+              onStart(name.trim());
+            }
+          };
+
+          return (
+            <div className="flex flex-col items-center justify-center min-h-[60vh] p-8 text-center animate-fade-in">
+              <div className="bg-white p-10 rounded-3xl shadow-2xl max-w-lg w-full">
+                <div className="w-24 h-24 bg-yellow-400 rounded-full flex items-center justify-center mx-auto mb-6 shadow-lg animate-bounce-short">
+                  <svg xmlns="http://www.w3.org/2000/svg" className="h-12 w-12 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+                  </svg>
+                </div>
+                
+                <h1 className="text-3xl md:text-4xl font-extrabold text-slate-800 mb-2">
+                  IOE English Master
+                </h1>
+                <p className="text-slate-500 text-lg mb-6 font-medium">
+                  Grade 7 - Exam #05
+                </p>
+
+                <div className="text-left bg-slate-50 p-6 rounded-xl border border-slate-100 mb-6">
+                   <label htmlFor="playerName" className="block text-sm font-bold text-slate-700 mb-2">
+                     Enter your name to start:
+                   </label>
+                   <input 
+                     type="text" 
+                     id="playerName"
+                     value={name}
+                     onChange={(e) => setName(e.target.value)}
+                     onKeyDown={(e) => e.key === 'Enter' && handleSubmit()}
+                     placeholder="Your Name (e.g. Nguyen Van A)"
+                     className="w-full px-4 py-3 rounded-lg border-2 border-slate-200 focus:border-blue-500 focus:ring-4 focus:ring-blue-100 outline-none transition-all font-bold text-slate-800 placeholder-slate-400"
+                     autoFocus
+                   />
+                </div>
+
+                <div className="space-y-4 mb-8 text-left text-sm text-slate-600 px-2">
+                  <div className="flex items-center">
+                    <span className="w-6 h-6 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center mr-3 text-xs font-bold">1</span>
+                    <span>Answer <strong>{totalQuestions} questions</strong> (10 points each)</span>
+                  </div>
+                  <div className="flex items-center">
+                    <span className="w-6 h-6 rounded-full bg-green-100 text-green-600 flex items-center justify-center mr-3 text-xs font-bold">2</span>
+                    <span>Learn from detailed explanations</span>
+                  </div>
+                </div>
+
+                <button
+                  onClick={handleSubmit}
+                  disabled={!name.trim()}
+                  className="w-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-bold py-4 px-8 rounded-xl shadow-lg transform transition hover:scale-[1.02] active:scale-95 text-lg disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none disabled:shadow-none"
+                >
+                  Start Exam
+                </button>
+              </div>
+            </div>
+          );
+        };
+
+        const ResultScreen = ({ playerName, score, points, total, results, onRestart, onRetryWrong }) => {
+          const percentage = total > 0 ? Math.round((score / total) * 100) : 0;
+          const wrongCount = total - score;
+          
+          let message = "Good effort!";
+          let color = "text-blue-600";
+          
+          if (percentage >= 90) {
+              message = "Outstanding!";
+              color = "text-yellow-400";
+          } else if (percentage >= 70) {
+              message = "Great Job!";
+              color = "text-green-400";
+          } else if (percentage < 50) {
+              message = "Keep Practicing!";
+              color = "text-slate-300";
+          }
+
+          return (
+            <div className="flex flex-col items-center justify-center p-4 animate-fade-in max-w-2xl mx-auto w-full mb-10">
+              <div className="bg-white rounded-3xl shadow-2xl w-full overflow-hidden">
+                <div className="bg-slate-900 p-8 text-center text-white relative overflow-hidden">
+                     <div className="absolute top-0 left-0 w-full h-full opacity-10 pointer-events-none">
+                         <div className="absolute top-[-50%] left-[-50%] w-[200%] h-[200%] bg-gradient-to-tr from-blue-500 to-purple-500 rotate-12"></div>
+                     </div>
+                     
+                     <h2 className="text-2xl md:text-3xl font-bold mb-2 relative z-10">{message} {playerName}!</h2>
+                     <div className={`text-6xl font-extrabold mb-2 relative z-10 ${color}`}>
+                        {points} <span className="text-2xl font-bold text-white opacity-80">pts</span>
+                     </div>
+                     <p className="text-slate-300 relative z-10">You answered {score} out of {total} correctly</p>
+                </div>
+
+                <div className="p-8">
+                    <div className="grid grid-cols-2 gap-4 mb-8">
+                        <div className="bg-green-50 p-4 rounded-xl border border-green-100 text-center">
+                            <span className="block text-2xl font-bold text-green-700">{score}</span>
+                            <span className="text-xs font-bold text-green-600 uppercase tracking-wider">Correct</span>
+                        </div>
+                        <div className="bg-red-50 p-4 rounded-xl border border-red-100 text-center">
+                            <span className="block text-2xl font-bold text-red-700">{wrongCount}</span>
+                            <span className="text-xs font-bold text-red-600 uppercase tracking-wider">Incorrect</span>
+                        </div>
+                    </div>
+
+                    <div className="space-y-3 mb-6">
+                        <button
+                            onClick={onRestart}
+                            className="w-full bg-slate-900 hover:bg-slate-800 text-white font-bold py-4 px-8 rounded-xl shadow-lg transition-transform active:scale-95"
+                        >
+                            Restart Full Exam
+                        </button>
+                        
+                        {wrongCount > 0 && (
+                            <button
+                                onClick={onRetryWrong}
+                                className="w-full bg-white border-2 border-red-100 text-red-600 hover:bg-red-50 hover:border-red-200 font-bold py-4 px-8 rounded-xl transition-transform active:scale-95"
+                            >
+                                Retry Incorrect Answers ({wrongCount})
+                            </button>
+                        )}
+                    </div>
+                    
+                    <div className="border-t pt-6">
+                        <h3 className="font-bold text-gray-700 mb-4">Question Summary</h3>
+                        <div className="space-y-3 max-h-64 overflow-y-auto custom-scrollbar pr-2">
+                            {results.map((res, index) => (
+                                <div key={index} className={`flex items-start p-3 rounded-lg text-sm ${res.isCorrect ? 'bg-green-50' : 'bg-red-50'}`}>
+                                    <span className={`font-bold mr-3 ${res.isCorrect ? 'text-green-600' : 'text-red-600'}`}>#{index + 1}</span>
+                                    <div className="flex-1">
+                                        <p className="text-gray-800 mb-1 font-medium truncate">{res.userAnswer || "(No Answer)"}</p>
+                                        {!res.isCorrect && (
+                                            <div className="mt-1">
+                                                <p className="text-xs text-gray-500 uppercase font-semibold">Correct Answer:</p>
+                                                <p className="text-green-600 font-medium">{res.correctAnswer}</p>
+                                            </div>
+                                        )}
+                                    </div>
+                                    <div className="ml-2">
+                                        {res.isCorrect ? (
+                                            <svg className="w-5 h-5 text-green-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" /></svg>
+                                        ) : (
+                                            <svg className="w-5 h-5 text-red-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
+                                        )}
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                </div>
+              </div>
+            </div>
+          );
+        };
+
+        const ProgressBar = ({ current, total }) => {
+          const progress = Math.min(100, Math.max(0, ((current) / total) * 100));
+
+          return (
+            <div className="w-full max-w-3xl mx-auto mb-6 px-4 md:px-0">
+              <div className="flex justify-between text-xs font-bold text-slate-500 mb-1 uppercase tracking-wider">
+                <span>Progress</span>
+                <span>{current} / {total}</span>
+              </div>
+              <div className="h-3 bg-slate-200 rounded-full overflow-hidden">
+                <div 
+                    className="h-full bg-blue-500 transition-all duration-500 ease-out rounded-full"
+                    style={{ width: `${progress}%` }}
+                ></div>
+              </div>
+            </div>
+          );
+        };
+
+        const QuestionNavigation = ({
+          questions,
+          answers,
+          currentIndex,
+          onSelectQuestion,
+        }) => {
+          return (
+            <div className="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 mt-6 w-full max-w-3xl">
+              <h3 className="text-sm font-bold text-slate-500 uppercase tracking-wider mb-3">
+                Question Map
+              </h3>
+              <div className="flex flex-wrap gap-2 max-h-40 overflow-y-auto custom-scrollbar">
+                {questions.map((q, idx) => {
+                  const result = answers[q.id];
+                  let btnClass = "w-8 h-8 md:w-10 md:h-10 text-xs md:text-sm font-bold rounded-lg flex items-center justify-center transition-all ";
+                  
+                  if (idx === currentIndex) {
+                    btnClass += "ring-2 ring-offset-2 ring-blue-500 ";
+                  }
+
+                  if (result) {
+                    if (result.isCorrect) {
+                      btnClass += "bg-green-100 text-green-700 border border-green-200 hover:bg-green-200";
+                    } else {
+                      btnClass += "bg-red-100 text-red-700 border border-red-200 hover:bg-red-200";
+                    }
+                  } else {
+                    btnClass += "bg-slate-100 text-slate-500 border border-slate-200 hover:bg-blue-50 hover:text-blue-600 hover:border-blue-200";
+                  }
+
+                  return (
+                    <button
+                      key={q.id}
+                      onClick={() => onSelectQuestion(idx)}
+                      className={btnClass}
+                    >
+                      {idx + 1}
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="flex gap-4 mt-3 text-xs text-slate-500 font-medium">
+                <div className="flex items-center"><span className="w-3 h-3 bg-green-100 border border-green-200 rounded mr-1"></span> Correct</div>
+                <div className="flex items-center"><span className="w-3 h-3 bg-red-100 border border-red-200 rounded mr-1"></span> Incorrect</div>
+                <div className="flex items-center"><span className="w-3 h-3 bg-slate-100 border border-slate-200 rounded mr-1"></span> Unanswered</div>
+              </div>
+            </div>
+          );
+        };
+
+        const App = () => {
+          const [gameState, setGameState] = useState(GameState.START);
+          const [playerName, setPlayerName] = useState('');
+          
+          const [activeQuestions, setActiveQuestions] = useState(QUIZ_DATA);
+          const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
+          
+          const [answers, setAnswers] = useState({});
+          
+          const [showFeedback, setShowFeedback] = useState(false);
+          
+          const currentQuestion = activeQuestions[currentQuestionIndex];
+          const totalQuestions = activeQuestions.length;
+          const answeredCount = Object.keys(answers).length;
+          
+          const correctCount = Object.values(answers).filter(a => a.isCorrect).length;
+          const currentPoints = correctCount * 10;
+
+          const handleStartGame = (name) => {
+            if (typeof name === 'string' && name.trim()) {
+                setPlayerName(name);
+            }
+            setActiveQuestions(QUIZ_DATA);
+            setGameState(GameState.PLAYING);
+            setCurrentQuestionIndex(0);
+            setAnswers({});
+            setShowFeedback(false);
+          };
+
+          const handleRestart = () => {
+              handleStartGame();
+          }
+
+          const handleRetryWrong = () => {
+            const wrongQuestionIds = activeQuestions
+                .filter(q => {
+                    const ans = answers[q.id];
+                    return !ans || !ans.isCorrect;
+                })
+                .map(q => q.id);
+            
+            const wrongQuestions = QUIZ_DATA.filter(q => wrongQuestionIds.includes(q.id));
+            
+            if (wrongQuestions.length === 0) {
+                handleStartGame();
+                return;
+            }
+
+            setActiveQuestions(wrongQuestions);
+            setGameState(GameState.PLAYING);
+            setCurrentQuestionIndex(0);
+            setAnswers({});
+            setShowFeedback(false);
+          };
+
+          const handleAnswerSubmit = (answer) => {
+            const isCorrect = answer.toLowerCase().trim() === currentQuestion.correctAnswer.toLowerCase().trim();
+            
+            const result = {
+                questionId: currentQuestion.id,
+                isCorrect,
+                userAnswer: answer,
+                correctAnswer: currentQuestion.correctAnswer
+            };
+
+            setAnswers(prev => ({
+                ...prev,
+                [currentQuestion.id]: result
+            }));
+            
+            setShowFeedback(true);
+          };
+
+          const jumpToQuestion = (index) => {
+              setCurrentQuestionIndex(index);
+              const targetQ = activeQuestions[index];
+              if (answers[targetQ.id]) {
+                  setShowFeedback(true);
+              } else {
+                  setShowFeedback(false);
+              }
+          };
+
+          const handleNextQuestion = () => {
+              if (currentQuestionIndex < totalQuestions - 1) {
+                  jumpToQuestion(currentQuestionIndex + 1);
+              } else {
+                  if (answeredCount === totalQuestions) {
+                      setGameState(GameState.FINISHED);
+                  } else {
+                     const firstUnanswered = activeQuestions.findIndex(q => !answers[q.id]);
+                     if (firstUnanswered !== -1) {
+                         jumpToQuestion(firstUnanswered);
+                     } else {
+                         setGameState(GameState.FINISHED);
+                     }
+                  }
+              }
+          };
+          
+          const handleFinish = () => {
+              setGameState(GameState.FINISHED);
+          }
+
+          useEffect(() => {
+             window.scrollTo({ top: 0, behavior: 'smooth' });
+          }, [currentQuestionIndex, gameState]);
+
+          return (
+            <div className="min-h-screen bg-slate-100 font-sans text-slate-800 flex flex-col">
+               <header className="bg-white border-b border-slate-200 sticky top-0 z-20 shadow-sm">
+                 <div className="max-w-5xl mx-auto px-4 py-3 flex justify-between items-center">
+                    <div className="flex items-center space-x-2">
+                        <div className="bg-blue-600 text-white p-1.5 rounded-lg shadow-sm">
+                            <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+                            </svg>
+                        </div>
+                        <h1 className="font-bold text-lg hidden sm:block">IOE Master</h1>
+                    </div>
+                    
+                    {gameState === GameState.PLAYING && (
+                        <div className="flex items-center gap-4">
+                            {playerName && (
+                                <div className="hidden sm:flex items-center text-sm font-bold text-slate-500 bg-slate-50 px-3 py-1.5 rounded-lg border border-slate-200">
+                                     <svg className="w-4 h-4 mr-2 opacity-50" fill="currentColor" viewBox="0 0 20 20"><path fillRule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clipRule="evenodd"></path></svg>
+                                     {playerName}
+                                </div>
+                            )}
+                            <div className="bg-blue-50 px-3 py-1.5 rounded-lg border border-blue-100 flex items-center">
+                                <span className="text-xs text-blue-600 font-bold uppercase mr-2">Points</span>
+                                <span className="text-lg font-extrabold text-blue-700">{currentPoints}</span>
+                            </div>
+                            <button 
+                                onClick={handleFinish}
+                                className="text-xs font-bold text-slate-500 hover:text-red-500 uppercase tracking-wide px-2"
+                            >
+                                Finish
+                            </button>
+                        </div>
+                    )}
+                 </div>
+               </header>
+
+               <main className="flex-grow flex flex-col items-center justify-center p-4 md:p-6 w-full max-w-5xl mx-auto">
+                 
+                 {gameState === GameState.START && (
+                    <StartScreen onStart={handleStartGame} totalQuestions={QUIZ_DATA.length} />
+                 )}
+
+                 {gameState === GameState.PLAYING && currentQuestion && (
+                     <div className="w-full flex flex-col items-center pb-20 md:pb-0">
+                         <ProgressBar current={currentQuestionIndex + 1} total={totalQuestions} />
+                         
+                         <QuestionCard 
+                            key={currentQuestion.id} 
+                            question={currentQuestion} 
+                            onAnswerSubmit={handleAnswerSubmit} 
+                            showFeedback={showFeedback}
+                            userAnswer={answers[currentQuestion.id]?.userAnswer || null}
+                         />
+
+                         <QuestionNavigation 
+                            questions={activeQuestions}
+                            answers={answers}
+                            currentIndex={currentQuestionIndex}
+                            onSelectQuestion={jumpToQuestion}
+                         />
+
+                         {showFeedback && (
+                             <div className="fixed bottom-0 left-0 w-full p-4 bg-white border-t border-gray-200 md:relative md:bg-transparent md:border-0 md:p-0 md:mt-6 z-30 flex justify-center animate-slide-up shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.1)] md:shadow-none">
+                                 <button
+                                    onClick={handleNextQuestion}
+                                    className="w-full md:w-auto bg-slate-900 hover:bg-slate-800 text-white text-lg font-bold py-3 px-12 rounded-xl shadow-xl transition-transform active:scale-95 flex items-center justify-center"
+                                 >
+                                    <span>
+                                        {currentQuestionIndex === totalQuestions - 1 && answeredCount === totalQuestions 
+                                            ? "Finish Exam" 
+                                            : "Next Question"}
+                                    </span>
+                                    <svg className="w-5 h-5 ml-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14 5l7 7m0 0l-7 7m7-7H3" />
+                                    </svg>
+                                 </button>
+                             </div>
+                         )}
+                     </div>
+                 )}
+
+                 {gameState === GameState.FINISHED && (
+                     <ResultScreen 
+                        playerName={playerName}
+                        score={correctCount} 
+                        points={currentPoints}
+                        total={totalQuestions} 
+                        results={activeQuestions.map(q => answers[q.id] || {
+                            questionId: q.id,
+                            isCorrect: false,
+                            userAnswer: '',
+                            correctAnswer: q.correctAnswer
+                        })} 
+                        onRestart={handleRestart}
+                        onRetryWrong={handleRetryWrong}
+                     />
+                 )}
+
+               </main>
+            </div>
+          );
+        };
+
+        const rootElement = document.getElementById('root');
+        const root = ReactDOM.createRoot(rootElement);
+        root.render(<App />);
+    </script>
+</body>
+</html>
